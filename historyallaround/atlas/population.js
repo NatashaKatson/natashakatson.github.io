@@ -34,8 +34,17 @@
   document.querySelector('.controls').after(strip);
   const values = strip.querySelector('.population-values');
   const retry = strip.querySelector('.population-retry');
+  const page = document, request = new AbortController();
+  let disposed = false;
+  const inactive = () => disposed || page.body?.dataset.atlasLoad === 'failed';
+  root.addEventListener('pagehide', event => {
+    // Cached pages keep their helpers and can resume when the user goes Back.
+    if (event.persisted) return;
+    disposed = true; request.abort();
+  });
   let data = null, failed = false, loading = false, lastKey = '', selectedYear = state.year, leftYear = null;
   api.render = function (year, left = null) {
+    if (inactive()) return;
     selectedYear = year; leftYear = left;
     const key = `${year}/${left}/${data ? 'ready' : failed ? 'failed' : 'loading'}`;
     if (key === lastKey) return;
@@ -54,10 +63,10 @@
     }).join('');
   };
   async function load() {
-    if (loading) return;
+    if (loading || disposed) return;
     loading = true; failed = false; lastKey = ''; api.render(selectedYear, leftYear);
     try {
-      const response = await fetch('population.json');
+      const response = await fetch('population.json', { signal: request.signal });
       if (!response.ok) throw new Error('Population data unavailable');
       const value = await response.json();
       if (value.version !== 1 || value.entity !== 'World' || !Array.isArray(value.rows) || !value.rows.length ||
