@@ -90,10 +90,13 @@ try {
     }
     await screenshot(width + '-topic');
     await evaluate(`(()=>{AtlasUI.goToEvents();setYear(1942);state.cats.delete('womens-rights');buildMarks();update();const categorySelect=document.getElementById('browseCategory');categorySelect.value='womens-rights';categorySelect.dispatchEvent(new Event('change'))})()`);
+    await waitFor('!document.querySelector("[data-reveal-category]").hidden');
     assert(await evaluate('!document.querySelector("[data-reveal-category]").hidden'), 'Hidden category has an explicit recovery action');
     await evaluate('document.querySelector("[data-reveal-category]").click()');
+    await waitFor('document.querySelector("[data-reveal-category]").hidden');
     assert(await evaluate('state.cats.has("womens-rights") && document.querySelector("[data-reveal-category]").hidden'), 'Recovery reveals the selected category');
     await evaluate('document.querySelector("[data-clear-browse]").click();document.getElementById("yearStep").value="100";update()');
+    await waitFor('[...document.querySelectorAll(".year-step-size")].every(n=>n.textContent==="100y")');
     assert(await evaluate('[...document.querySelectorAll(".year-step-size")].every(n=>n.textContent==="100y")'), 'Configured step is visible');
     await evaluate('AtlasUI.goToMap()');
     assert(await evaluate('!stage.inert && !document.getElementById("timeControls").inert'), 'Map controls recover after closing the reader');
